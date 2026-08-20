@@ -41,3 +41,6 @@ Thumbs.db
 
 # impeccable config
 .impeccable/
+
+# Locally built binaries (host migrate runner)
+bin/
