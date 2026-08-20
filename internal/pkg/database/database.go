@@ -52,6 +52,19 @@ func (c *DBModel) OpenDB() (*gorm.DB, *error) {
 		return nil, &err
 	}
 
+	// Set schema prefix based on driver. MySQL has no schemas — leave empty.
+	if c.Driver == "postgres" {
+		SchemaPrefix = "core."
+
+		// Ensure the core schema exists before GORM builds table names against it.
+		if err := createSchema(db, "core"); err != nil {
+			log.Fatalf("Cannot Create Core Schema: %s", err.Error())
+			os.Exit(1)
+		}
+	} else {
+		SchemaPrefix = ""
+	}
+
 	conPool, err := db.DB()
 	if err != nil {
 		log.Fatalf("Cannot Create Connection Pool to DB With Message %s", err.Error())
