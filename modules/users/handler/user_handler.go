@@ -56,7 +56,7 @@ func (h *UserHandler) GetAllUsers(c *echo.Context) error {
 
 	users, err := h.userService.GetAllUsers(ctx)
 	if err != nil {
-		return h.r.InternalServerErrorResponse(c, err.Error())
+		return h.r.InternalServerErrorResponse(c, err)
 	}
 
 	return h.r.SuccessResponse(c, response.FromEntities(users), "ok")
@@ -79,15 +79,15 @@ func (h *UserHandler) GetUser(c *echo.Context) error {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		return h.r.BadRequestResponse(c, "ID pengguna tidak valid")
+		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeBadRequest, "ID pengguna tidak valid"))
 	}
 
 	user, err := h.userService.GetUserByID(ctx, uint(id))
 	if err != nil {
 		if err == service.ErrUserNotFound {
-			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound.Error())
+			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound)
 		}
-		return h.r.InternalServerErrorResponse(c, err.Error())
+		return h.r.InternalServerErrorResponse(c, err)
 	}
 
 	return h.r.SuccessResponse(c, response.FromEntity(user), "ok")
@@ -110,21 +110,21 @@ func (h *UserHandler) CreateUser(c *echo.Context) error {
 
 	req := new(request.CreateUserRequest)
 	if err := c.Bind(req); err != nil {
-		return h.r.BadRequestResponse(c, err.Error())
+		return h.r.BadRequestResponse(c, err)
 	}
 
 	if err := c.Validate(req); err != nil {
 		msgs := validator.TranslateError(err, userErrs.FieldLabels)
-		return h.r.BadRequestResponse(c, strings.Join(msgs, ". "))
+		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeValidation, strings.Join(msgs, ". ")))
 	}
 
 	user := entity.NewUser(req.FirstName, req.LastName, req.Username, req.Email, req.Password)
 	err := h.userService.CreateUser(ctx, user)
 	if err != nil {
 		if err == service.ErrEmailAlreadyUsed {
-			return h.r.ConflictResponse(c, userErrs.ErrEmailAlreadyUsed.Error())
+			return h.r.ConflictResponse(c, userErrs.ErrEmailAlreadyUsed)
 		}
-		return h.r.InternalServerErrorResponse(c, err.Error())
+		return h.r.InternalServerErrorResponse(c, err)
 	}
 
 	// event bus publish
@@ -151,25 +151,25 @@ func (h *UserHandler) UpdateUser(c *echo.Context) error {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		return h.r.BadRequestResponse(c, "ID pengguna tidak valid")
+		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeBadRequest, "ID pengguna tidak valid"))
 	}
 
 	req := new(request.UpdateUserRequest)
 	if err := c.Bind(req); err != nil {
-		return h.r.BadRequestResponse(c, err.Error())
+		return h.r.BadRequestResponse(c, err)
 	}
 
 	if err := c.Validate(req); err != nil {
 		msgs := validator.TranslateError(err, userErrs.FieldLabels)
-		return h.r.BadRequestResponse(c, strings.Join(msgs, ". "))
+		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeValidation, strings.Join(msgs, ". ")))
 	}
 
 	user, err := h.userService.GetUserByID(ctx, uint(id))
 	if err != nil {
 		if err == service.ErrUserNotFound {
-			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound.Error())
+			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound)
 		}
-		return h.r.InternalServerErrorResponse(c, err.Error())
+		return h.r.InternalServerErrorResponse(c, err)
 	}
 
 	user.FirstName = req.FirstName
@@ -184,7 +184,7 @@ func (h *UserHandler) UpdateUser(c *echo.Context) error {
 
 	err = h.userService.UpdateUser(ctx, user)
 	if err != nil {
-		return h.r.InternalServerErrorResponse(c, err.Error())
+		return h.r.InternalServerErrorResponse(c, err)
 	}
 
 	return h.r.SuccessResponse(c, response.FromEntity(user), "ok")
@@ -207,15 +207,15 @@ func (h *UserHandler) DeleteUser(c *echo.Context) error {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		return h.r.BadRequestResponse(c, "ID pengguna tidak valid")
+		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeBadRequest, "ID pengguna tidak valid"))
 	}
 
 	err = h.userService.DeleteUser(ctx, uint(id))
 	if err != nil {
 		if err == service.ErrUserNotFound {
-			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound.Error())
+			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound)
 		}
-		return h.r.InternalServerErrorResponse(c, err.Error())
+		return h.r.InternalServerErrorResponse(c, err)
 	}
 
 	return h.r.NoContentResponse(c)
@@ -236,9 +236,9 @@ func (h *UserHandler) GetUserProfile(c *echo.Context) error {
 	user, err := h.userService.GetUserByUsername(ctx, username)
 	if err != nil {
 		if err == service.ErrUserNotFound {
-			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound.Error())
+			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound)
 		}
-		return h.r.InternalServerErrorResponse(c, err.Error())
+		return h.r.InternalServerErrorResponse(c, err)
 	}
 
 	return h.r.SuccessResponse(c, response.FromEntity(user), "ok")
