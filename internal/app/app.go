@@ -6,7 +6,9 @@ import (
 	"ruang-tukar/internal/pkg/config"
 	"ruang-tukar/internal/pkg/database"
 	"ruang-tukar/internal/pkg/logger"
+	"ruang-tukar/internal/pkg/migrate"
 	"ruang-tukar/internal/pkg/server"
+	"ruang-tukar/internal/pkg/storage"
 	_validator "ruang-tukar/internal/pkg/validator"
 	"time"
 
@@ -61,6 +63,24 @@ func (a *App) Initialize() error {
 
 	// Set database instance for all modules
 	database.DB = a.db
+
+	// Run SQL file migrations first before modules initialize
+	sqlRunner := &migrate.Runner{
+		DB:           a.db,
+		Dir:          migrate.DefaultDir,
+		Logger:       a.logger.WithPrefix("migrate"),
+		Driver:       config.GetString("DB_DRIVER"),
+		SchemaPrefix: database.SchemaPrefix,
+	}
+	if err := sqlRunner.Up(); err != nil {
+		a.logger.Warn("SQL file migration note: %v", err)
+	}
+
+	// Initialize object storage (MinIO) — no-op when MINIO_ENDPOINT is unset
+	if err := storage.Init(a.logger.WithPrefix("storage")); err != nil {
+		a.logger.Error("Failed to initialize object storage: %v", err)
+		return err
+	}
 
 	// event bus initialization
 	event := bus.NewEventBus()
