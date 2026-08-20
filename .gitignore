@@ -44,3 +44,8 @@ Thumbs.db
 
 # Locally built binaries (host migrate runner)
 bin/
+
+# AI/editor noise
+.omo
+.opencode
+.remember
