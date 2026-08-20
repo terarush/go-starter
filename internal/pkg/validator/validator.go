@@ -3,6 +3,8 @@ package validator
 import (
 	"errors"
 	"fmt"
+	"net/mail"
+	"regexp"
 	"strings"
 
 	"github.com/go-playground/validator"
@@ -72,4 +74,20 @@ func fieldLabel(field string, labels map[string]string) string {
 		return l
 	}
 	return field
+}
+
+// usernameRe allows letters, digits, underscores, hyphens and dots.
+var usernameRe = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
+
+// IsValidEmail reports whether s is a valid RFC 5322 email address.
+func IsValidEmail(s string) bool {
+	addr, err := mail.ParseAddress(s)
+	return err == nil && addr.Address == s
+}
+
+// IsValidUsername reports whether s is a valid username (3-50 chars,
+// letters/digits/underscore/hyphen/dot only).
+func IsValidUsername(s string) bool {
+	l := len(s)
+	return l >= 3 && l <= 50 && usernameRe.MatchString(s)
 }
