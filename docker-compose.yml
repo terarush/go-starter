@@ -1,7 +1,7 @@
 services:
   app:
-    container_name: app-ruang-tukar
-    image: ruangtukar-backend:latest
+    container_name: go-starter
+    image: go-starter:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -18,7 +18,7 @@ services:
 
 #   db:
 #     image: postgres:16-alpine
-#     container_name: db-ruang-tukar
+#     container_name: go-starter-db
 #     restart: always
 #     env_file:
 #       - .env
