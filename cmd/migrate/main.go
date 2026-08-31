@@ -19,9 +19,9 @@ import (
 	"log"
 	"os"
 
-	"ruang-tukar/internal/pkg/config"
-	"ruang-tukar/internal/pkg/database"
-	"ruang-tukar/internal/pkg/migrate"
+	"go-starter/internal/pkg/config"
+	"go-starter/internal/pkg/database"
+	"go-starter/internal/pkg/migrate"
 )
 
 func main() {

@@ -1,8 +1,8 @@
 package app
 
 import (
-	"ruang-tukar/internal/pkg/bus"
-	"ruang-tukar/internal/pkg/logger"
+	"go-starter/internal/pkg/bus"
+	"go-starter/internal/pkg/logger"
 
 	"github.com/labstack/echo/v5"
 	"gorm.io/gorm"

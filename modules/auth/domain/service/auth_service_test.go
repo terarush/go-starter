@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	authEntity "ruang-tukar/modules/auth/domain/entity"
-	authRepo "ruang-tukar/modules/auth/domain/repository"
-	"ruang-tukar/internal/pkg/utils"
-	"ruang-tukar/modules/users/domain/entity"
-	"ruang-tukar/modules/users/domain/repository"
-	"ruang-tukar/modules/users/dto/request"
+	authEntity "go-starter/modules/auth/domain/entity"
+	authRepo "go-starter/modules/auth/domain/repository"
+	"go-starter/internal/pkg/utils"
+	"go-starter/modules/users/domain/entity"
+	"go-starter/modules/users/domain/repository"
+	"go-starter/modules/users/dto/request"
 )
 
 type mockAuthUserRepo struct {

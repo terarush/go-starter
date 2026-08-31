@@ -3,16 +3,16 @@
 package handler
 
 import (
-	"ruang-tukar/internal/pkg/bus"
-	"ruang-tukar/internal/pkg/logger"
-	"ruang-tukar/internal/pkg/middleware"
-	"ruang-tukar/internal/pkg/utils"
-	"ruang-tukar/internal/pkg/validator"
-	userErrs "ruang-tukar/modules/users/errs"
-	"ruang-tukar/modules/users/domain/entity"
-	"ruang-tukar/modules/users/domain/service"
-	"ruang-tukar/modules/users/dto/request"
-	"ruang-tukar/modules/users/dto/response"
+	"go-starter/internal/pkg/bus"
+	"go-starter/internal/pkg/logger"
+	"go-starter/internal/pkg/middleware"
+	"go-starter/internal/pkg/utils"
+	"go-starter/internal/pkg/validator"
+	userErrs "go-starter/modules/users/errs"
+	"go-starter/modules/users/domain/entity"
+	"go-starter/modules/users/domain/service"
+	"go-starter/modules/users/dto/request"
+	"go-starter/modules/users/dto/response"
 	"strconv"
 	"strings"
 

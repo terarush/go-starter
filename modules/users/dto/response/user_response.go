@@ -3,7 +3,7 @@
 package response
 
 import (
-	"ruang-tukar/modules/users/domain/entity"
+	"go-starter/modules/users/domain/entity"
 	"time"
 )
 

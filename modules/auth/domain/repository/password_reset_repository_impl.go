@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 	"time"
-	"ruang-tukar/internal/pkg/database"
-	authEntity "ruang-tukar/modules/auth/domain/entity"
+	"go-starter/internal/pkg/database"
+	authEntity "go-starter/modules/auth/domain/entity"
 )
 
 // PasswordResetTokenRepositoryImpl implements PasswordResetTokenRepository.

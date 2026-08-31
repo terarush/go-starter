@@ -1,12 +1,12 @@
 package user
 
 import (
-	"ruang-tukar/internal/pkg/bus"
-	"ruang-tukar/internal/pkg/logger"
-	"ruang-tukar/modules/users/domain/entity"
-	"ruang-tukar/modules/users/domain/repository"
-	"ruang-tukar/modules/users/domain/service"
-	"ruang-tukar/modules/users/handler"
+	"go-starter/internal/pkg/bus"
+	"go-starter/internal/pkg/logger"
+	"go-starter/modules/users/domain/entity"
+	"go-starter/modules/users/domain/repository"
+	"go-starter/modules/users/domain/service"
+	"go-starter/modules/users/handler"
 
 	"github.com/labstack/echo/v5"
 	"gorm.io/gorm"

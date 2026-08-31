@@ -1,22 +1,21 @@
 package auth
 
 import (
-	authEntity "ruang-tukar/modules/auth/domain/entity"
-	authRepo "ruang-tukar/modules/auth/domain/repository"
-
-	"ruang-tukar/internal/pkg/bus"
-	"ruang-tukar/internal/pkg/config"
-	"ruang-tukar/internal/pkg/jwt"
-	"ruang-tukar/internal/pkg/logger"
-	"ruang-tukar/internal/pkg/mailer"
-	"ruang-tukar/internal/pkg/oauth"
-	"ruang-tukar/modules/auth/domain/service"
-	"ruang-tukar/modules/auth/handler"
-	"ruang-tukar/modules/users/domain/repository"
-
 	"fmt"
 	"os"
 	"strconv"
+
+	"go-starter/internal/pkg/bus"
+	"go-starter/internal/pkg/config"
+	"go-starter/internal/pkg/jwt"
+	"go-starter/internal/pkg/logger"
+	"go-starter/internal/pkg/mailer"
+	"go-starter/internal/pkg/oauth"
+	authEntity "go-starter/modules/auth/domain/entity"
+	authRepo "go-starter/modules/auth/domain/repository"
+	"go-starter/modules/auth/domain/service"
+	"go-starter/modules/auth/handler"
+	userRepo "go-starter/modules/users/domain/repository"
 
 	"github.com/labstack/echo/v5"
 	"gorm.io/gorm"
@@ -45,7 +44,7 @@ func (m *Module) Initialize(db *gorm.DB, log *logger.Logger, event *bus.EventBus
 	}
 
 	// Initialize repositories
-	userRepo := repository.NewUserRepositoryImpl()
+	userRepo := userRepo.NewUserRepositoryImpl()
 	resetTokenRepo := authRepo.NewPasswordResetTokenRepository()
 
 	// Initialize mailer (if SMTP configured)

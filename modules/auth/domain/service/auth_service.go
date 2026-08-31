@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"ruang-tukar/internal/pkg/jwt"
-	"ruang-tukar/internal/pkg/mailer"
-	"ruang-tukar/internal/pkg/utils"
-	authEntity "ruang-tukar/modules/auth/domain/entity"
-	authRepo "ruang-tukar/modules/auth/domain/repository"
-	authErrs "ruang-tukar/modules/auth/errs"
-	"ruang-tukar/modules/users/domain/entity"
-	"ruang-tukar/modules/users/domain/repository"
-	"ruang-tukar/modules/users/dto/request"
+	"go-starter/internal/pkg/jwt"
+	"go-starter/internal/pkg/mailer"
+	"go-starter/internal/pkg/utils"
+	authEntity "go-starter/modules/auth/domain/entity"
+	authRepo "go-starter/modules/auth/domain/repository"
+	authErrs "go-starter/modules/auth/errs"
+	"go-starter/modules/users/domain/entity"
+	"go-starter/modules/users/domain/repository"
+	"go-starter/modules/users/dto/request"
 )
 
 var (

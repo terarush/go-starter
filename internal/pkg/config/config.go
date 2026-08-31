@@ -1,7 +1,7 @@
 package config
 
 import (
-	"ruang-tukar/internal/pkg/jwt"
+	"go-starter/internal/pkg/jwt"
 	"log"
 	"os"
 	"strconv"

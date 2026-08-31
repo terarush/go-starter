@@ -10,7 +10,7 @@ import (
 	"os"
 	"strings"
 
-	"ruang-tukar/internal/pkg/logger"
+	"go-starter/internal/pkg/logger"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"

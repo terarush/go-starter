@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 	"errors"
-	"ruang-tukar/internal/pkg/database"
-	"ruang-tukar/modules/users/domain/entity"
+	"go-starter/internal/pkg/database"
+	"go-starter/modules/users/domain/entity"
 )
 
 var (

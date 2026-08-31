@@ -4,14 +4,14 @@ import (
 	"log"
 	"os"
 
-	_ "ruang-tukar/docs"
-	"ruang-tukar/internal/app"
-	"ruang-tukar/internal/pkg/config"
-	"ruang-tukar/internal/pkg/docs"
-	"ruang-tukar/internal/pkg/logger"
-	"ruang-tukar/internal/pkg/middleware"
-	"ruang-tukar/modules/auth"
-	user "ruang-tukar/modules/users"
+	_ "go-starter/docs"
+	"go-starter/internal/app"
+	"go-starter/internal/pkg/config"
+	"go-starter/internal/pkg/docs"
+	"go-starter/internal/pkg/logger"
+	"go-starter/internal/pkg/middleware"
+	"go-starter/modules/auth"
+	user "go-starter/modules/users"
 )
 
 // @title Ping Uptime API

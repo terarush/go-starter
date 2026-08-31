@@ -2,14 +2,14 @@ package app
 
 import (
 	"fmt"
-	"ruang-tukar/internal/pkg/bus"
-	"ruang-tukar/internal/pkg/config"
-	"ruang-tukar/internal/pkg/database"
-	"ruang-tukar/internal/pkg/logger"
-	"ruang-tukar/internal/pkg/migrate"
-	"ruang-tukar/internal/pkg/server"
-	"ruang-tukar/internal/pkg/storage"
-	_validator "ruang-tukar/internal/pkg/validator"
+	"go-starter/internal/pkg/bus"
+	"go-starter/internal/pkg/config"
+	"go-starter/internal/pkg/database"
+	"go-starter/internal/pkg/logger"
+	"go-starter/internal/pkg/migrate"
+	"go-starter/internal/pkg/server"
+	"go-starter/internal/pkg/storage"
+	_validator "go-starter/internal/pkg/validator"
 	"time"
 
 	"github.com/labstack/echo/v5"

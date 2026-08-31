@@ -2,9 +2,9 @@ package service
 
 import (
 	"context"
-	userErrs "ruang-tukar/modules/users/errs"
-	"ruang-tukar/modules/users/domain/entity"
-	"ruang-tukar/modules/users/domain/repository"
+	userErrs "go-starter/modules/users/errs"
+	"go-starter/modules/users/domain/entity"
+	"go-starter/modules/users/domain/repository"
 )
 
 // Errors
