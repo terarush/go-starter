@@ -36,9 +36,6 @@ Thumbs.db
 .idea/
 *.iml
 
-# Claude dotfiles
-.claude/
-
 # impeccable config
 .impeccable/
 
