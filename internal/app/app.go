@@ -89,18 +89,6 @@ func (a *App) Initialize() error {
 	// Set database instance for all modules
 	database.DB = a.db
 
-	// Run SQL file migrations first before modules initialize
-	sqlRunner := &migrate.Runner{
-		DB:           a.db,
-		Dir:          migrate.DefaultDir,
-		Logger:       a.logger.WithPrefix("migrate"),
-		Driver:       config.GetString("DB_DRIVER"),
-		SchemaPrefix: database.SchemaPrefix,
-	}
-	if err := sqlRunner.Up(); err != nil {
-		a.logger.Warn("SQL file migration note: %v", err)
-	}
-
 	// Initialize object storage (MinIO) — no-op when MINIO_ENDPOINT is unset
 	if err := storage.Init(a.logger.WithPrefix("storage")); err != nil {
 		a.logger.Error("Failed to initialize object storage: %v", err)
@@ -137,15 +125,6 @@ func (a *App) Initialize() error {
 		a.logger.Info("Module initialized: %s", module.Name())
 	}
 
-	// Run migrations for all modules
-	for _, module := range a.modules {
-		err := module.Migrations()
-		if err != nil {
-			a.logger.Error("Failed to run migrations for module %s: %v", module.Name(), err)
-		}
-		a.logger.Info("Migrations completed for module: %s", module.Name())
-	}
-
 	// Initialize HTTP server
 	a.server = a.SetServer()
 
@@ -176,6 +155,39 @@ func (a *App) Initialize() error {
 // Echo returns the echo instance
 func (a *App) Echo() *echo.Echo {
 	return a.r
+}
+
+// Migrate runs all database migrations (raw SQL migrations and module schema migrations).
+// It returns an error immediately if any migration fails.
+func (a *App) Migrate() error {
+	a.logger.Info("Starting database migrations...")
+
+	// 1. Run SQL file migrations first
+	sqlRunner := &migrate.Runner{
+		DB:           a.db,
+		Dir:          migrate.DefaultDir,
+		Logger:       a.logger.WithPrefix("migrate"),
+		Driver:       config.GetString("DB_DRIVER"),
+		SchemaPrefix: database.SchemaPrefix,
+	}
+	if err := sqlRunner.Up(); err != nil {
+		a.logger.Error("Failed to run SQL migrations: %v", err)
+		return fmt.Errorf("failed to run SQL migrations: %w", err)
+	}
+	a.logger.Info("SQL migrations completed successfully")
+
+	// 2. Run migrations for all modules
+	for _, module := range a.modules {
+		a.logger.Info("Running migrations for module: %s", module.Name())
+		if err := module.Migrations(); err != nil {
+			a.logger.Error("Failed to run migrations for module %s: %v", module.Name(), err)
+			return fmt.Errorf("failed to run migrations for module %s: %w", module.Name(), err)
+		}
+		a.logger.Info("Migrations completed for module: %s", module.Name())
+	}
+
+	a.logger.Info("All database migrations completed successfully")
+	return nil
 }
 
 // Start starts the application
