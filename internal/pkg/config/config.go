@@ -32,6 +32,15 @@ func GetString(key string) string {
 	return os.Getenv(key)
 }
 
+// GetStringOrDefault returns the value of an environment variable or defaultValue if not set.
+func GetStringOrDefault(key string, defaultValue string) string {
+	val := os.Getenv(key)
+	if val == "" {
+		return defaultValue
+	}
+	return val
+}
+
 // GetInt returns the value of an environment variable as an int.
 func GetInt(key string) int {
 	checkKey(key)
