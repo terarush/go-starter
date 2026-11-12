@@ -11,6 +11,7 @@ import (
 	"go-starter/internal/pkg/logger"
 	"go-starter/internal/pkg/middleware"
 	"go-starter/modules/auth"
+	roles "go-starter/modules/roles"
 	user "go-starter/modules/users"
 )
 
@@ -57,6 +58,7 @@ func main() {
 
 	// register modules
 	application.RegisterModule(user.NewModule())
+	application.RegisterModule(roles.NewModule())
 	application.RegisterModule(auth.NewModule())
 
 	// initialize the application
