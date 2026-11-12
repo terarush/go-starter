@@ -1,20 +1,63 @@
 services:
-  app:
-    container_name: go-starter
+  migrate:
     image: go-starter:latest
     build:
       context: .
       dockerfile: Dockerfile
-    ports:
-      - "${PORT:-8080}:${PORT:-8080}"
-    restart: always
+    command: ["./migrate", "up"]
     networks:
       - infrastructure
-    # depends_on:
-    #   db:
-    #     condition: service_healthy
     env_file:
       - .env
+
+  app-1:
+    container_name: go-starter-pod-1
+    image: go-starter:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - APP_INSTANCE_ID=go-starter-pod-1
+    networks:
+      - infrastructure
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  app-2:
+    container_name: go-starter-pod-2
+    image: go-starter:latest
+    restart: always
+    environment:
+      - APP_INSTANCE_ID=go-starter-pod-2
+    networks:
+      - infrastructure
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  load-balancer:
+    container_name: go-starter-lb
+    image: nginx:alpine
+    restart: always
+    ports:
+      - "${PORT:-8080}:80"
+    volumes:
+      - ./deployments/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deployments/nginx/docker-entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ["/entrypoint.sh"]
+    environment:
+      - BACKEND_UPSTREAM=app-1:8080,app-2:8080
+    networks:
+      - infrastructure
+    depends_on:
+      - app-1
+      - app-2
 
 #   db:
 #     image: postgres:16-alpine
@@ -45,3 +88,4 @@ services:
 networks:
   infrastructure:
     driver: bridge
+    name: go-starter-infra

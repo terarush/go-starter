@@ -50,19 +50,20 @@ deploy-migrate: $(MIGRATE_BIN) ## Apply pending migrations (CI/deploy: run AFTER
 	$(MIGRATE_CMD) up
 
 swagger: ## Regenerate Swagger docs
-	swag init -d .,./modules/auth,./modules/users -o docs --parseDependency --parseInternal
+	swag init -d .,./modules/auth,./modules/users,./modules/roles,./modules/health -o docs --parseDependency --parseInternal
 
-docker-up: ## Start backend container (ruangtukar-backend)
-	$(DOCKER_COMPOSE) build --no-cache && $(DOCKER_COMPOSE) up
+docker-up: ## Start backend multi-pod stack with load balancer
+	$(DOCKER_COMPOSE) build --no-cache && ./deployments/docker/entrypoint.sh
 
 docker-down: ## Stop all services
 	$(DOCKER_COMPOSE) down
 
-docker-up-d: ## Start backend container in background (ruangtukar-backend)
-	$(DOCKER_COMPOSE) build --no-cache && $(DOCKER_COMPOSE) up -d
+docker-up-d: ## Start backend multi-pod stack in background
+	$(DOCKER_COMPOSE) build --no-cache && ./deployments/docker/entrypoint.sh
 
 docker-logs: ## Follow logs
 	$(DOCKER_COMPOSE) logs -f
 
-deploy: ## Build & run backend+DB (background)
-	$(DOCKER_COMPOSE) build --no-cache && $(DOCKER_COMPOSE) up -d
+deploy: ## Build & run backend multi-pod with load balancer (background)
+	$(DOCKER_COMPOSE) build --no-cache
+	./deployments/docker/entrypoint.sh
