@@ -1,19 +1,22 @@
 # go-starter
 
-> Modular Go backend starter — Echo v5 + GORM + JWT, with a ready-to-use auth module.
+> Modular Go backend starter — Echo v5 + GORM + JWT, with ready-to-use auth, roles RBAC, health check, and multi-pod load balancing.
 
-Starter template for building modular Go backends. Ships with a complete authentication system (register, login, JWT access/refresh tokens, Google OAuth, password reset, file upload) and a users module — so you can copy the repo and start building features instead of boilerplate.
+Starter template for building production-ready modular Go backends. Ships with a complete authentication system (register, login, JWT access/refresh tokens, Google OAuth, password reset, file upload), granular RBAC roles management, health monitoring, and a high-availability multi-pod Docker setup with Nginx load balancing.
 
 ---
 
 ## ✨ Features
 
 - **Modular monolith** — every feature is a self-contained module (`modules/<name>/`) with `domain/entity`, `domain/repository`, `domain/service`, `handler`, and `dto` layers
-- **Auth module** — register, login, logout, JWT access + refresh tokens, change/reset password, email & username availability checks
+- **Roles & Granular RBAC (`modules/roles`)** — Full role management, extensible menu permission registry, `RequirePermission(menuKey)` and `RequireSuperAdmin` middlewares
+- **Multi-Pod Load Balancing** — High-availability backend pods (`go-starter-pod-1` and `go-starter-pod-2`) behind an Nginx gateway with dynamic upstream failover (`proxy_next_upstream`)
+- **Health Check Module (`modules/health`)** — `GET /api/v1/health` with `X-Backend-Node` header for load balancing verification, database ping, and server uptime
+- **Auth Module (`modules/auth`)** — Register, login, logout, JWT access + refresh tokens, change/reset password, email & username availability checks
 - **Google OAuth2** login with automatic account creation
-- **Profile management** — get/update profile, set username, avatar
-- **User management** — CRUD + public profile by username (`GET /u/:username`)
-- **File upload** — served from `/public/uploads`
+- **UUIDv7 Primary Keys** — Time-ordered RFC 9562 UUIDv7 IDs for efficient database indexing
+- **Security & Network Utilities** — Baseline HTTP security headers (`nosniff`, `DENY`, `strict-origin`), and Real IP extractor (`CF-Connecting-IP`, `X-Real-IP`, `X-Forwarded-For`)
+- **Standalone Database Migrations** — Decoupled `./bin/migrate` CLI runner running both SQL files and module schema migrations without app boot collisions
 - **In-memory event bus** — modules publish events like `user.created` for loose coupling
 - **Swagger docs** — auto-generated from handler annotations, served at `/api/docs/`
 - **Graceful shutdown**, CORS, request validation, zap logging with rotation
@@ -27,13 +30,14 @@ Starter template for building modular Go backends. Ships with a complete authent
 | Language | Go 1.25 |
 | HTTP     | [Echo v5](https://echo.labstack.com/) |
 | ORM      | [GORM](https://gorm.io/) (PostgreSQL) |
-| Auth     | JWT (HS256) — separate access & refresh keys |
+| Auth     | JWT (HS256) — separate access & refresh keys (jwt/v5) |
+| Load Balancer | Nginx Alpine (Reverse Proxy & Upstream Failover) |
 | Validation | [go-playground/validator](https://github.com/go-playground/validator) |
 | Logging  | [zap](https://github.com/uber-go/zap) + [lumberjack](https://github.com/natefinch/lumberjack) |
 | Config   | 100% env-var via [godotenv](https://github.com/joho/godotenv) |
 | OAuth    | Google (`golang.org/x/oauth2`) |
 | Docs     | [swaggo/swag](https://github.com/swaggo/swag) |
-| Infra    | Docker + docker compose (app, optional PostgreSQL) |
+| Infra    | Docker + docker compose (migrate, app-1, app-2, load-balancer) |
 
 ---
 
@@ -44,7 +48,7 @@ Starter template for building modular Go backends. Ships with a complete authent
 - Go 1.25+
 - PostgreSQL (or Docker)
 
-### Installation
+### Installation (Local)
 
 ```bash
 # 1. Clone the repo
@@ -56,92 +60,74 @@ cp .env.example .env
 #   - set DB_DRIVER=postgres, DB_HOST, DB_PORT, DB_* creds
 #   - set JWT_SIGNATURE_KEY and JWT_REFRESH_KEY to random secrets
 
-# 3. Build & run
+# 3. Apply database migrations
+make migrate-up
+
+# 4. Build & run
 go build -o main .
 go run main.go
 ```
 
 Server starts on `:8080` by default. Swagger docs at [http://localhost:8080/api/docs/](http://localhost:8080/api/docs/).
 
-### With Docker
+### Running with Docker (Multi-Pod Load Balancer)
 
 ```bash
-docker compose up --build        # app only
-# Uncomment the db service in docker-compose.yml to run PostgreSQL too
+make deploy
+# OR:
+docker compose build --no-cache && ./deployments/docker/entrypoint.sh
 ```
 
-### Useful commands
+This spins up:
+1. `migrate`: Applies SQL and module database migrations and exits successfully.
+2. `go-starter-pod-1`: Backend instance 1 (`APP_INSTANCE_ID=go-starter-pod-1`).
+3. `go-starter-pod-2`: Backend instance 2 (`APP_INSTANCE_ID=go-starter-pod-2`).
+4. `go-starter-lb`: Nginx load balancer listening on `:8080` and round-robining requests across both pods.
+
+Test the load balancer node distribution:
+```bash
+curl -I http://localhost:8080/api/v1/health
+# Inspect the X-Backend-Node header alternating between go-starter-pod-1 and go-starter-pod-2
+```
+
+### Useful Commands
 
 ```bash
 make build-backend    # go build -o main .
 make run-backend      # go run main.go
 make test-backend     # go test ./...
+make build-migrate    # build bin/migrate CLI
+make migrate-up       # apply pending database migrations
+make migrate-down     # revert database migrations
+make migrate-new      # scaffold new migration (make migrate-new name=add_feature)
 make swagger          # regenerate Swagger docs
-make docker-up        # build & run app container
+make deploy           # build & deploy multi-pod stack with load balancer
+make docker-down      # stop all services
 make docker-logs      # follow container logs
 ```
-
----
-
-## 🏗️ Architecture
-
-### App lifecycle
-
-1. `main.go` creates modules and registers them on `App`
-2. `App.Initialize()` → database → event bus → Echo → each module: `Initialize` → `Migrations` → `RegisterRoutes`
-3. `App.Start()` runs the HTTP server with graceful shutdown
-
-### Module interface
-
-Every module implements `internal/app/module.go`:
-
-```go
-type Module interface {
-    Name() string
-    Initialize(db *gorm.DB, logger *logger.Logger, event *bus.EventBus) error
-    RegisterRoutes(e *echo.Echo, group string)
-    Migrations() error
-    Logger() *logger.Logger
-}
-```
-
-### Module layout
-
-```
-modules/<name>/
-├── domain/
-│   ├── entity/        # GORM models
-│   ├── repository/    # interface + GORM impl
-│   └── service/       # business logic
-├── handler/           # Echo handlers + route registration
-├── dto/
-│   ├── request/
-│   └── response/
-└── module.go          # module wiring (repo → service → handler)
-```
-
-### Shared packages (`internal/pkg/`)
-
-| Package     | Purpose |
-|-------------|---------|
-| `bus`       | In-memory event bus |
-| `cache`     | go-cache wrapper |
-| `config`    | env-var config loader |
-| `database`  | GORM setup (MySQL/PostgreSQL) |
-| `jwt`       | HS256 JWT generate/parse |
-| `logger`    | zap + lumberjack |
-| `mailer`    | SMTP mailer (password reset) |
-| `middleware`| Echo auth/bearer middleware |
-| `oauth`     | Google OAuth2 |
-| `server`    | HTTP server with graceful shutdown |
-| `utils`     | bcrypt, JSON response helpers |
-| `validator` | go-playground validator |
 
 ---
 
 ## 🔌 API Routes
 
 All routes under prefix `/api/v1` (configurable via `API_VERSION`). JWT = requires `Authorization: Bearer <access_token>`.
+
+### Health (`/api/v1/health`)
+
+| Method | Path       | Auth | Description |
+|--------|------------|------|-------------|
+| GET    | `/health`  | No   | Health check returning node instance ID (`X-Backend-Node`), database status, and uptime |
+
+### Roles & RBAC (`/api/v1/roles`)
+
+| Method | Path             | Auth | Description |
+|--------|------------------|------|-------------|
+| GET    | `/roles/menu-registry` | Super Admin | Get all standard menu permission keys |
+| GET    | `/roles`         | Super Admin | List all roles and permissions |
+| GET    | `/roles/:id`     | Super Admin | Get role details by ID |
+| POST   | `/roles`         | Super Admin | Create new custom role |
+| PUT    | `/roles/:id`     | Super Admin | Update role name, description, and permissions |
+| DELETE | `/roles/:id`     | Super Admin | Delete custom role (system roles cannot be deleted) |
 
 ### Auth (`/api/v1/auth`)
 
@@ -157,12 +143,12 @@ All routes under prefix `/api/v1` (configurable via `API_VERSION`). JWT = requir
 | POST   | `/auth/reset-password` | No | Reset password with token |
 | GET    | `/auth/google/login` | No  | Redirect to Google OAuth consent |
 | GET    | `/auth/google/callback` | No | Google OAuth callback |
-| GET    | `/auth/profile`     | JWT | Get own profile |
-| PUT    | `/auth/profile`     | JWT | Update own profile |
-| PUT    | `/auth/username`    | JWT | Set username (first-time Google users) |
+| GET    | `/auth/profile`     | JWT  | Get own profile |
+| PUT    | `/auth/profile`     | JWT  | Update own profile |
+| PUT    | `/auth/username`    | JWT  | Set username (first-time Google users) |
 | POST   | `/auth/change-password` | JWT | Change password |
-| POST   | `/auth/logout`      | JWT | Logout |
-| POST   | `/auth/upload`      | JWT | Upload a file (stored in `public/uploads`) |
+| POST   | `/auth/logout`      | JWT  | Logout |
+| POST   | `/auth/upload`      | JWT  | Upload a file (stored in `public/uploads`) |
 
 ### Users (`/api/v1`)
 
@@ -175,49 +161,31 @@ All routes under prefix `/api/v1` (configurable via `API_VERSION`). JWT = requir
 | PUT    | `/users/:id`     | JWT  | Update user |
 | DELETE | `/users/:id`     | JWT  | Delete user |
 
-### Docs
-
-| Method | Path          | Description |
-|--------|---------------|-------------|
-| GET    | `/api/docs/`  | Swagger UI |
-
 ---
 
-## ⚙️ Configuration
+## 🏗️ Architecture & Modules
 
-Copy `.env.example` → `.env`. Key variables:
-
-| Variable              | Description |
-|-----------------------|-------------|
-| `PORT`                | HTTP port (8080 local, 9000 via Docker) |
-| `DB_DRIVER`           | `postgres` |
-| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USERNAME` / `DB_PASSWORD` | Database connection |
-| `JWT_SIGNATURE_KEY`   | Secret for HS256 access tokens |
-| `JWT_REFRESH_KEY`     | Secret for refresh tokens (falls back to signature key) |
-| `JWT_DAY_EXPIRED`     | Access token expiry in days (default 7) |
-| `OAUTH2_GOOGLE_*`     | Google OAuth2 client credentials |
-| `SMTP_*`              | SMTP config for password reset emails (optional) |
-| `APP_FRONTEND_URL`    | Allowed CORS origin + OAuth redirect target |
-
----
-
-## 🧩 Adding a New Module
-
-1. Create `modules/<name>/` with entity, repository, service, handler, dto
-2. Implement the `Module` interface in `module.go`
-3. Register it in `main.go`:
+Every module implements `internal/app/module.go`:
 
 ```go
-application.RegisterModule(yourmodule.NewModule())
+type Module interface {
+    Name() string
+    Initialize(db *gorm.DB, logger *logger.Logger, event *bus.EventBus) error
+    RegisterRoutes(e *echo.Echo, group string)
+    Migrations() error
+    Logger() *logger.Logger
+}
 ```
 
-4. Add `swag init` target dirs for the new module if it has handler annotations
-
----
-
-## 📝 Notes
-
-- Module name in `go.mod` is `ruang-tukar`
-- Auth module duplicates user creation logic — `auth.CreateUser` has proper bcrypt hashing, `users.CreateUser` does not
-- Email uniqueness check is commented out in the user service — duplicate emails allowed
-- `internal/pkg/middleware/middleware.go` is empty (only package declaration)
+```
+modules/<name>/
+├── domain/
+│   ├── entity/        # GORM models with UUIDv7 BeforeCreate hooks
+│   ├── repository/    # interface + GORM implementation
+│   └── service/       # domain business logic
+├── handler/           # Echo handlers + route registration
+├── dto/
+│   ├── request/
+│   └── response/
+└── module.go          # module wiring (repo → service → handler)
+```
