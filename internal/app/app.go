@@ -2,15 +2,20 @@ package app
 
 import (
 	"fmt"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+
 	"go-starter/internal/pkg/bus"
 	"go-starter/internal/pkg/config"
 	"go-starter/internal/pkg/database"
 	"go-starter/internal/pkg/logger"
 	"go-starter/internal/pkg/migrate"
+	securitymw "go-starter/internal/pkg/middleware"
 	"go-starter/internal/pkg/server"
 	"go-starter/internal/pkg/storage"
 	_validator "go-starter/internal/pkg/validator"
-	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
@@ -40,7 +45,27 @@ func NewApp(cfg *logger.Config) (*App, error) {
 }
 
 func (a *App) SetRouter() *echo.Echo {
-	return echo.New()
+	e := echo.New()
+	e.IPExtractor = func(req *http.Request) string {
+		if cfIP := strings.TrimSpace(req.Header.Get("CF-Connecting-IP")); cfIP != "" {
+			return cfIP
+		}
+		if realIP := strings.TrimSpace(req.Header.Get("X-Real-IP")); realIP != "" {
+			return realIP
+		}
+		if xff := strings.TrimSpace(req.Header.Get("X-Forwarded-For")); xff != "" {
+			if i := strings.Index(xff, ","); i != -1 {
+				return strings.TrimSpace(xff[:i])
+			}
+			return xff
+		}
+		ra := req.RemoteAddr
+		if host, _, err := net.SplitHostPort(ra); err == nil {
+			return host
+		}
+		return ra
+	}
+	return e
 }
 
 // RegisterModule registers a module with the application
@@ -88,8 +113,10 @@ func (a *App) Initialize() error {
 	// initialize router
 	a.r = a.SetRouter()
 	a.r.Use(middleware.Recover())
+	a.r.Use(securitymw.SecurityHeaders)
 	a.r.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-		AllowOrigins: []string{config.GetString("APP_FRONTEND_URL")},
+		AllowOrigins:  []string{config.GetString("APP_FRONTEND_URL")},
+		ExposeHeaders: []string{"X-Total-Count", "X-Page", "X-Limit", "X-Total-Pages", "X-Backend-Node"},
 	}))
 	a.r.Static("/public", "public")
 

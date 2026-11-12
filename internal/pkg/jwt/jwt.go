@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	gojwt "github.com/golang-jwt/jwt"
+	gojwt "github.com/golang-jwt/jwt/v5"
 )
 
 type JWT interface {
@@ -23,30 +23,34 @@ func NewJWTImpl(signatureKey string, expiration int) JWT {
 }
 
 func (j *JWTImpl) GenerateToken(data map[string]interface{}) (string, error) {
-	var mySigningKey = []byte(j.SignatureKey)
-	token := gojwt.New(gojwt.SigningMethodHS256)
-	claims := token.Claims.(gojwt.MapClaims)
-
+	now := time.Now()
+	claims := gojwt.MapClaims{
+		"iat": now.Unix(),
+		"exp": now.Add(time.Duration(j.Expiration) * 24 * time.Hour).Unix(),
+	}
 	for key, value := range data {
 		claims[key] = value
 	}
 
-	claims["exp"] = time.Now().Add(time.Duration(j.Expiration) * 24 * time.Hour).Unix()
-
-	tokenString, err := token.SignedString(mySigningKey)
+	token := gojwt.NewWithClaims(gojwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(j.SignatureKey))
 	if err != nil {
 		return "", err
 	}
 	return tokenString, nil
 }
 
+func (j *JWTImpl) keyFunc(token *gojwt.Token) (interface{}, error) {
+	if _, ok := token.Method.(*gojwt.SigningMethodHMAC); !ok {
+		return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+	}
+	return []byte(j.SignatureKey), nil
+}
+
 func (j *JWTImpl) ValidateToken(tokenString string) (bool, error) {
-	token, err := gojwt.Parse(tokenString, func(token *gojwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*gojwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return []byte(j.SignatureKey), nil
-	})
+	token, err := gojwt.Parse(tokenString, j.keyFunc,
+		gojwt.WithValidMethods([]string{"HS256"}),
+		gojwt.WithExpirationRequired())
 	if err != nil {
 		return false, err
 	}
@@ -65,12 +69,9 @@ func (j *JWTImpl) ValidateToken(tokenString string) (bool, error) {
 }
 
 func (j *JWTImpl) ParseToken(tokenString string) (map[string]interface{}, error) {
-	token, err := gojwt.Parse(tokenString, func(token *gojwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*gojwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return []byte(j.SignatureKey), nil
-	})
+	token, err := gojwt.Parse(tokenString, j.keyFunc,
+		gojwt.WithValidMethods([]string{"HS256"}),
+		gojwt.WithExpirationRequired())
 	if err != nil {
 		return nil, err
 	}
