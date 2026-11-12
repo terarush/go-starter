@@ -18,17 +18,18 @@ func CompareHashAndPassword(hashedPassword, password string) bool {
 }
 
 // UserIDFromCtx extracts user ID from JWT claims stored in echo context.
-func UserIDFromCtx(c *echo.Context) uint {
+func UserIDFromCtx(c *echo.Context) string {
 	claims := c.Get("user")
 	if claims == nil {
-		return 0
+		return ""
 	}
 	if u, ok := claims.(map[string]any); ok {
-		if id, ok := u["user_id"].(float64); ok {
-			return uint(id)
-		}
+		return ClaimString(u, "user_id")
 	}
-	return 0
+	if u, ok := claims.(map[string]interface{}); ok {
+		return ClaimString(u, "user_id")
+	}
+	return ""
 }
 
 // UserRoleFromCtx extracts user role from JWT claims stored in echo context.

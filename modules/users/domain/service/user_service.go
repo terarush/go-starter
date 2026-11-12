@@ -2,9 +2,10 @@ package service
 
 import (
 	"context"
-	userErrs "go-starter/modules/users/errs"
+
 	"go-starter/modules/users/domain/entity"
 	"go-starter/modules/users/domain/repository"
+	userErrs "go-starter/modules/users/errs"
 )
 
 // Errors
@@ -31,7 +32,7 @@ func (s *UserService) GetAllUsers(ctx context.Context) ([]*entity.User, error) {
 }
 
 // GetUserByID gets a user by ID
-func (s *UserService) GetUserByID(ctx context.Context, id uint) (*entity.User, error) {
+func (s *UserService) GetUserByID(ctx context.Context, id string) (*entity.User, error) {
 	user, err := s.userRepo.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -56,15 +57,7 @@ func (s *UserService) GetUserByUsername(ctx context.Context, username string) (*
 
 // CreateUser creates a new user
 func (s *UserService) CreateUser(ctx context.Context, user *entity.User) error {
-	// existingUser, err := s.userRepo.FindByEmail(ctx, user.Email)
-	// if err != nil && err != repository.ERR_RECORD_NOT_FOUND {
-	// 	return err
-	// }
-	// if existingUser != nil {
-	// 	return ErrEmailAlreadyUsed
-	// }
-
-	return s.userRepo.Create(ctx, user) //
+	return s.userRepo.Create(ctx, user)
 }
 
 // UpdateUser updates a user
@@ -81,7 +74,7 @@ func (s *UserService) UpdateUser(ctx context.Context, user *entity.User) error {
 }
 
 // DeleteUser deletes a user
-func (s *UserService) DeleteUser(ctx context.Context, id uint) error {
+func (s *UserService) DeleteUser(ctx context.Context, id string) error {
 	existingUser, err := s.userRepo.FindByID(ctx, id)
 	if err != nil {
 		return err

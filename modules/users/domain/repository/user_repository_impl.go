@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+
 	"go-starter/internal/pkg/database"
 	"go-starter/modules/users/domain/entity"
 )
@@ -19,8 +20,8 @@ func (r UserRepositoryImpl) Create(ctx context.Context, user *entity.User) error
 }
 
 // Delete implements UserRepository.
-func (r UserRepositoryImpl) Delete(ctx context.Context, id uint) error {
-	return database.DB.WithContext(ctx).Delete(&entity.User{}, id).Error
+func (r UserRepositoryImpl) Delete(ctx context.Context, id string) error {
+	return database.DB.WithContext(ctx).Where("id = ?", id).Delete(&entity.User{}).Error
 }
 
 // FindAll finds all users
@@ -41,21 +42,21 @@ func (r UserRepositoryImpl) FindByEmail(ctx context.Context, email string) (*ent
 		if result.RowsAffected == 0 {
 			return nil, ERR_RECORD_NOT_FOUND
 		}
-
 		return nil, result.Error
 	}
 	return &user, nil
 }
 
 // FindByID implements UserRepository.
-func (r UserRepositoryImpl) FindByID(ctx context.Context, id uint) (*entity.User, error) {
+func (r UserRepositoryImpl) FindByID(ctx context.Context, id string) (*entity.User, error) {
 	var user entity.User
 	result := database.DB.WithContext(ctx).
 		Preload("Links").
 		Preload("Socials").
 		Preload("Badges").
 		Preload("Sections").
-		First(&user, id)
+		Where("id = ?", id).
+		First(&user)
 	if result.Error != nil {
 		return nil, result.Error
 	}
@@ -86,6 +87,19 @@ func (r UserRepositoryImpl) FindByUsername(ctx context.Context, username string)
 	return &user, nil
 }
 
+// FindByGoogleID finds a user by Google ID
+func (r UserRepositoryImpl) FindByGoogleID(ctx context.Context, googleID string) (*entity.User, error) {
+	var user entity.User
+	result := database.DB.WithContext(ctx).Where("google_id = ?", googleID).First(&user)
+	if result.Error != nil {
+		if result.RowsAffected == 0 {
+			return nil, ERR_RECORD_NOT_FOUND
+		}
+		return nil, result.Error
+	}
+	return &user, nil
+}
+
 // UpdatePasswordByEmail updates hashed password by email.
 func (r UserRepositoryImpl) UpdatePasswordByEmail(ctx context.Context, email, hashedPassword string) error {
 	return database.DB.WithContext(ctx).
@@ -95,7 +109,7 @@ func (r UserRepositoryImpl) UpdatePasswordByEmail(ctx context.Context, email, ha
 }
 
 // DeleteProfileLinksByUserID deletes all links for a given user.
-func (r UserRepositoryImpl) DeleteProfileLinksByUserID(ctx context.Context, userID uint) error {
+func (r UserRepositoryImpl) DeleteProfileLinksByUserID(ctx context.Context, userID string) error {
 	return database.DB.WithContext(ctx).Where("user_id = ?", userID).Delete(&entity.UserProfileLink{}).Error
 }
 

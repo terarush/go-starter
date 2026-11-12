@@ -61,10 +61,22 @@ func (h *AuthHandler) Handle(event bus.Event) {
 }
 
 func (h *AuthHandler) generateAuthResponse(user *entity.User) (map[string]any, error) {
+	isAdmin := user.IsAdmin
+	roleName := "User"
+	if isAdmin {
+		roleName = "Super Admin"
+	} else if user.RoleName != "" {
+		roleName = user.RoleName
+	} else if user.Role != "" {
+		roleName = user.Role
+	}
+
 	tokenData := map[string]any{
 		"user_id":    user.ID,
 		"email":      user.Email,
-		"role":       user.Role,
+		"role":       roleName,
+		"is_admin":   isAdmin,
+		"role_id":    user.RoleID,
 		"first_name": user.FirstName,
 		"last_name":  user.LastName,
 		"type":       "access",
@@ -80,7 +92,9 @@ func (h *AuthHandler) generateAuthResponse(user *entity.User) (map[string]any, e
 		"email":      user.Email,
 		"first_name": user.FirstName,
 		"last_name":  user.LastName,
-		"role":       user.Role,
+		"role":       roleName,
+		"is_admin":   isAdmin,
+		"role_id":    user.RoleID,
 		"type":       "refresh",
 	}
 
@@ -212,7 +226,7 @@ func (h *AuthHandler) GetProfile(c *echo.Context) error {
 	h.log.Info("Handling get profile request")
 
 	claims := c.Get("user").(map[string]any)
-	userID := uint(claims["user_id"].(float64))
+	userID := utils.ClaimString(claims, "user_id")
 
 	user, err := h.authService.GetProfile(c.Request().Context(), userID)
 	if err != nil {
@@ -238,7 +252,7 @@ func (h *AuthHandler) UpdateProfile(c *echo.Context) error {
 	h.log.Info("Handling update profile request")
 
 	claims := c.Get("user").(map[string]any)
-	userID := uint(claims["user_id"].(float64))
+	userID := utils.ClaimString(claims, "user_id")
 
 	req := new(request.UpdateUserRequest)
 	if err := c.Bind(req); err != nil {
@@ -272,7 +286,7 @@ type setUsernameRequest struct {
 // SetUsername sets username for first-time Google OAuth users.
 func (h *AuthHandler) SetUsername(c *echo.Context) error {
 	claims := c.Get("user").(map[string]any)
-	userID := uint(claims["user_id"].(float64))
+	userID := utils.ClaimString(claims, "user_id")
 
 	req := new(setUsernameRequest)
 	if err := c.Bind(req); err != nil {
@@ -307,7 +321,7 @@ func (h *AuthHandler) ChangePassword(c *echo.Context) error {
 	h.log.Info("Handling change password request")
 
 	claims := c.Get("user").(map[string]any)
-	userID := uint(claims["user_id"].(float64))
+	userID := utils.ClaimString(claims, "user_id")
 
 	req := new(request.ChangePasswordRequest)
 	if err := c.Bind(req); err != nil {
@@ -375,7 +389,7 @@ func (h *AuthHandler) Refresh(c *echo.Context) error {
 		return h.r.ErrorResponse(c, http.StatusUnauthorized, utils.NewAppError(utils.CodeUnauthorized, "Tipe token tidak valid"))
 	}
 
-	userID := uint(claims["user_id"].(float64))
+	userID := utils.ClaimString(claims, "user_id")
 	user, err := h.authService.GetUserByID(c.Request().Context(), userID)
 	if err != nil {
 		h.log.Error("User not found for refresh:", err)

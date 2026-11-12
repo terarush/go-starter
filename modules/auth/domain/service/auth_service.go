@@ -78,6 +78,9 @@ func (s *AuthService) ProcessLogin(ctx context.Context, email, password string) 
 		}
 		return nil, err
 	}
+	if existingUser == nil {
+		return nil, ErrUserNotFound
+	}
 
 	if !utils.CompareHashAndPassword(existingUser.Password, password) {
 		return nil, ErrInvalidPassword
@@ -86,7 +89,7 @@ func (s *AuthService) ProcessLogin(ctx context.Context, email, password string) 
 	return existingUser, nil
 }
 
-func (s *AuthService) ChangePassword(ctx context.Context, userID uint, oldPassword, newPassword string) (*entity.User, error) {
+func (s *AuthService) ChangePassword(ctx context.Context, userID string, oldPassword, newPassword string) (*entity.User, error) {
 	if oldPassword == "" || newPassword == "" {
 		return nil, errors.New("password cannot be empty")
 	}
@@ -113,7 +116,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID uint, oldPasswo
 	return user, nil
 }
 
-func (s *AuthService) GetUserByID(ctx context.Context, id uint) (*entity.User, error) {
+func (s *AuthService) GetUserByID(ctx context.Context, id string) (*entity.User, error) {
 	user, err := s.userRepo.FindByID(ctx, id)
 	if err != nil {
 		return nil, ErrUserNotFound
@@ -137,11 +140,11 @@ func (s *AuthService) GetUserByUsername(ctx context.Context, username string) (*
 	return user, nil
 }
 
-func (s *AuthService) GetProfile(ctx context.Context, userID uint) (*entity.User, error) {
+func (s *AuthService) GetProfile(ctx context.Context, userID string) (*entity.User, error) {
 	return s.GetUserByID(ctx, userID)
 }
 
-func (s *AuthService) UpdateProfile(ctx context.Context, userID uint, req *request.UpdateUserRequest) (*entity.User, error) {
+func (s *AuthService) UpdateProfile(ctx context.Context, userID string, req *request.UpdateUserRequest) (*entity.User, error) {
 	user, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return nil, ErrUserNotFound
@@ -209,7 +212,7 @@ func (s *AuthService) UpdateUser(ctx context.Context, user *entity.User) error {
 	return s.userRepo.Update(ctx, user)
 }
 
-func (s *AuthService) SetUsername(ctx context.Context, userID uint, username string) (*entity.User, error) {
+func (s *AuthService) SetUsername(ctx context.Context, userID string, username string) (*entity.User, error) {
 	user, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return nil, ErrUserNotFound
@@ -240,19 +243,31 @@ func (s *AuthService) RefreshAccessToken(ctx context.Context, refreshToken strin
 		return "", 0, errors.New("invalid token type")
 	}
 
-	userID := uint(claims["user_id"].(float64))
+	userID := utils.ClaimString(claims, "user_id")
 	user, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return "", 0, ErrUserNotFound
 	}
 
+	isAdmin := user.IsAdmin
+	roleName := "User"
+	if isAdmin {
+		roleName = "Super Admin"
+	} else if user.RoleName != "" {
+		roleName = user.RoleName
+	} else if user.Role != "" {
+		roleName = user.Role
+	}
+
 	tokenData := map[string]any{
-		"user_id": user.ID,
-		"email":   user.Email,
+		"user_id":    user.ID,
+		"email":      user.Email,
 		"first_name": user.FirstName,
 		"last_name":  user.LastName,
-		"role":    user.Role,
-		"type":    "access",
+		"role":       roleName,
+		"is_admin":   isAdmin,
+		"role_id":    user.RoleID,
+		"type":       "access",
 	}
 	token, err := s.jwt.GenerateToken(tokenData)
 	if err != nil {

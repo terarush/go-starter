@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"time"
+
 	"go-starter/internal/pkg/database"
 	authEntity "go-starter/modules/auth/domain/entity"
 )
@@ -29,7 +30,7 @@ func (r *PasswordResetTokenRepositoryImpl) FindByToken(ctx context.Context, toke
 	return &t, nil
 }
 
-func (r *PasswordResetTokenRepositoryImpl) MarkUsed(ctx context.Context, id uint) error {
+func (r *PasswordResetTokenRepositoryImpl) MarkUsed(ctx context.Context, id string) error {
 	now := time.Now()
 	return database.DB.WithContext(ctx).
 		Model(&authEntity.PasswordResetToken{}).

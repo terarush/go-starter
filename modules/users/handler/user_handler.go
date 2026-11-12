@@ -13,7 +13,6 @@ import (
 	"go-starter/modules/users/domain/service"
 	"go-starter/modules/users/dto/request"
 	"go-starter/modules/users/dto/response"
-	"strconv"
 	"strings"
 
 	"github.com/labstack/echo/v5"
@@ -76,13 +75,12 @@ func (h *UserHandler) GetAllUsers(c *echo.Context) error {
 // @Router /users/{id} [get]
 func (h *UserHandler) GetUser(c *echo.Context) error {
 	ctx := c.Request().Context()
-
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
+	id := strings.TrimSpace(c.Param("id"))
+	if id == "" {
 		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeBadRequest, "ID pengguna tidak valid"))
 	}
 
-	user, err := h.userService.GetUserByID(ctx, uint(id))
+	user, err := h.userService.GetUserByID(ctx, id)
 	if err != nil {
 		if err == service.ErrUserNotFound {
 			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound)
@@ -148,9 +146,8 @@ func (h *UserHandler) CreateUser(c *echo.Context) error {
 // @Router /users/{id} [put]
 func (h *UserHandler) UpdateUser(c *echo.Context) error {
 	ctx := c.Request().Context()
-
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
+	id := strings.TrimSpace(c.Param("id"))
+	if id == "" {
 		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeBadRequest, "ID pengguna tidak valid"))
 	}
 
@@ -164,7 +161,7 @@ func (h *UserHandler) UpdateUser(c *echo.Context) error {
 		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeValidation, strings.Join(msgs, ". ")))
 	}
 
-	user, err := h.userService.GetUserByID(ctx, uint(id))
+	user, err := h.userService.GetUserByID(ctx, id)
 	if err != nil {
 		if err == service.ErrUserNotFound {
 			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound)
@@ -204,13 +201,12 @@ func (h *UserHandler) UpdateUser(c *echo.Context) error {
 // @Router /users/{id} [delete]
 func (h *UserHandler) DeleteUser(c *echo.Context) error {
 	ctx := c.Request().Context()
-
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
+	id := strings.TrimSpace(c.Param("id"))
+	if id == "" {
 		return h.r.BadRequestResponse(c, utils.NewAppError(utils.CodeBadRequest, "ID pengguna tidak valid"))
 	}
 
-	err = h.userService.DeleteUser(ctx, uint(id))
+	err := h.userService.DeleteUser(ctx, id)
 	if err != nil {
 		if err == service.ErrUserNotFound {
 			return h.r.NotFoundResponse(c, userErrs.ErrUserNotFound)
